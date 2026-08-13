@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Command Center</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg2: #111c33;
+    --card: #1e293b;
+    --card2: #243449;
+    --border: #334155;
+    --border2: #3f5170;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --accent: #f59e0b;
+    --green: #22c55e;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --purple: #a855f7;
+    --cyan: #06b6d4;
+    --pink: #ec4899;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: none; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 20px 24px 100px; }
+
+  /* ============ HEADER ============ */
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand h1 { font-size: 22px; font-weight: 700; color: var(--accent); letter-spacing: -0.3px; }
+  .brand .sub { font-size: 12px; color: var(--dim); }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: var(--card2); border-color: var(--border2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #1c1206; font-weight: 600; }
+  .btn.primary:hover { background: #fbbf24; }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--text); background: var(--card); }
+  .btn.danger { color: var(--red); border-color: rgba(239,68,68,.35); }
+  .btn.danger:hover { background: rgba(239,68,68,.12); }
+  .btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+  .save-dot {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    font-size: 12px; color: var(--dim); background: none; border: 1px solid transparent;
+    padding: 5px 10px; border-radius: 8px; transition: background .15s, border-color .15s;
+  }
+  .save-dot:hover { background: var(--card); border-color: var(--border); color: var(--muted); }
+  .save-dot i { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); display: block; transition: background .2s; flex: none; }
+  .save-dot.on i { background: var(--green); }
+  .save-dot.ok i { background: var(--green); }
+  .save-dot.busy i { background: var(--blue); animation: pulse 1s infinite; }
+  .save-dot.warn i { background: var(--accent); }
+  .save-dot.err i { background: var(--red); }
+  .save-dot.err { color: #fca5a5; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+  .steps { counter-reset: s; margin: 0 0 14px; padding: 0; list-style: none; }
+  .steps li { counter-increment: s; position: relative; padding: 0 0 9px 26px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+  .steps li::before {
+    content: counter(s); position: absolute; left: 0; top: 1px;
+    width: 18px; height: 18px; border-radius: 50%; background: var(--card2); color: var(--text);
+    font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .steps b { color: var(--text); font-weight: 600; }
+  .steps code { background: var(--bg); border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px; font-size: 11.5px; color: var(--accent); }
+  .steps a { color: var(--blue); }
+  .conflict {
+    background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.35);
+    border-radius: 10px; padding: 13px 15px; margin-bottom: 15px; font-size: 13px;
+  }
+  .conflict h4 { font-size: 13px; margin-bottom: 6px; color: #fca5a5; }
+  .conflict .cbtns { display: flex; gap: 8px; margin-top: 11px; flex-wrap: wrap; }
+
+  /* ============ STATS ============ */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; cursor: pointer; transition: border-color .15s, transform .1s;
+  }
+  .stat:hover { border-color: var(--border2); transform: translateY(-1px); }
+  .stat .n { font-size: 24px; font-weight: 700; line-height: 1.1; letter-spacing: -0.5px; }
+  .stat .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-top: 3px; }
+  .stat.red .n { color: var(--red); }
+  .stat.amber .n { color: var(--accent); }
+  .stat.green .n { color: var(--green); }
+  .stat.blue .n { color: var(--blue); }
+  .stat.over { border-color: rgba(239,68,68,.5); }
+
+  /* ============ CAPTURE ============ */
+  .capture-box { margin-bottom: 14px; }
+  .capture {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 4px 4px 4px 16px; transition: border-color .15s, box-shadow .15s;
+  }
+  .capture:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245,158,11,.12); }
+  .capture .plus { color: var(--accent); font-size: 18px; line-height: 1; }
+  .capture input {
+    flex: 1; background: none; border: none; outline: none; padding: 11px 0; font-size: 15px;
+  }
+  .capture input::placeholder { color: var(--dim); }
+  .parse-hint {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    margin-top: 8px; font-size: 12px; color: var(--dim); min-height: 20px;
+  }
+  .parse-hint .k { color: var(--muted); background: var(--card); border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+
+  /* ============ TABS + FILTERS ============ */
+  .tabs { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 4px; }
+  .tabs button {
+    padding: 7px 15px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted);
+    transition: background .15s, color .15s;
+  }
+  .tabs button:hover { color: var(--text); }
+  .tabs button.active { background: var(--accent); color: #1c1206; }
+
+  .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .filters { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-left: auto; }
+  .filters select, .filters input {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 9px; font-size: 12.5px; outline: none; color: var(--text);
+  }
+  .filters select:focus, .filters input:focus { border-color: var(--border2); }
+  .filters input[type=search] { min-width: 170px; }
+  .chip-clear { font-size: 12px; color: var(--accent); }
+
+  /* ============ KANBAN ============ */
+  .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(255px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 12px; align-items: start; }
+  .col { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; min-height: 140px; }
+  .col.dragover { border-color: var(--accent); background: #16233d; }
+  .col-head {
+    display: flex; align-items: center; gap: 8px; padding: 11px 13px;
+    border-bottom: 1px solid var(--border); position: sticky; top: 0;
+  }
+  .col-head .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .col-head .name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; }
+  .col-head .count { font-size: 11px; color: var(--dim); background: var(--card); padding: 1px 7px; border-radius: 10px; }
+  .col-head .wip { font-size: 10.5px; color: var(--dim); margin-left: auto; }
+  .col-head .wip.over { color: var(--red); font-weight: 700; }
+  .col-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
+  .col-empty { color: var(--dim); font-size: 12px; text-align: center; padding: 14px 6px; border: 1px dashed var(--border); border-radius: 8px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--dim);
+    border-radius: 9px; padding: 10px 11px; cursor: grab;
+    transition: border-color .15s, transform .08s, box-shadow .15s;
+  }
+  .card:hover { border-color: var(--border2); box-shadow: 0 3px 12px rgba(0,0,0,.3); }
+  .card:active { cursor: grabbing; }
+  .card.dragging { opacity: .4; }
+  .card.p1 { border-left-color: var(--red); }
+  .card.p2 { border-left-color: var(--accent); }
+  .card.p3 { border-left-color: var(--blue); }
+  .card.p4 { border-left-color: var(--dim); }
+  .card.done .title { text-decoration: line-through; color: var(--dim); }
+  .card.someday { opacity: .62; }
+  .card-top { display: flex; align-items: flex-start; gap: 8px; }
+  .card .title { flex: 1; font-size: 13.5px; font-weight: 500; line-height: 1.4; }
+  .card .meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+
+  .tick {
+    width: 17px; height: 17px; border-radius: 5px; border: 1.5px solid var(--border2);
+    flex: none; margin-top: 1px; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: transparent; transition: all .15s;
+  }
+  .tick:hover { border-color: var(--green); color: var(--green); }
+  .tick.on { background: var(--green); border-color: var(--green); color: #08240f; }
+
+  .pill {
+    font-size: 10.5px; padding: 2px 7px; border-radius: 5px; font-weight: 600;
+    background: var(--card2); color: var(--muted); white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .pill.due { background: rgba(59,130,246,.14); color: #93c5fd; }
+  .pill.due.today { background: rgba(245,158,11,.16); color: #fcd34d; }
+  .pill.due.over { background: rgba(239,68,68,.16); color: #fca5a5; }
+  .pill.proj { background: rgba(168,85,247,.14); color: #d8b4fe; }
+  .pill.ctx { background: rgba(6,182,212,.13); color: #67e8f9; }
+  .pill.est { background: rgba(148,163,184,.12); color: var(--muted); }
+  .pill.energy-high { background: rgba(236,72,153,.14); color: #f9a8d4; }
+  .pill.energy-low { background: rgba(148,163,184,.12); color: var(--muted); }
+  .pill.wait { background: rgba(245,158,11,.14); color: #fcd34d; }
+  .pill.tag { background: rgba(34,197,94,.12); color: #86efac; }
+  .pill.flag { background: rgba(245,158,11,.18); color: var(--accent); }
+
+  /* ============ LIST ============ */
+  .group { margin-bottom: 20px; }
+  .group-head {
+    display: flex; align-items: center; gap: 9px; margin-bottom: 8px;
+    padding-bottom: 7px; border-bottom: 1px solid var(--border);
+  }
+  .group-head .g-name { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); }
+  .group-head .g-count { font-size: 11px; color: var(--dim); }
+  .row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--dim);
+    border-radius: 8px; margin-bottom: 5px; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .row:hover { background: var(--card2); border-color: var(--border2); }
+  .row.p1 { border-left-color: var(--red); }
+  .row.p2 { border-left-color: var(--accent); }
+  .row.p3 { border-left-color: var(--blue); }
+  .row.done .r-title { text-decoration: line-through; color: var(--dim); }
+  .row.someday { opacity: .62; }
+  .r-title { flex: 1; font-size: 13.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r-meta { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .r-status { font-size: 10.5px; color: var(--dim); text-transform: uppercase; letter-spacing: .5px; min-width: 62px; text-align: right; }
+
+  /* ============ TODAY ============ */
+  .today-grid { display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
+  @media (max-width: 980px) { .today-grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+  .panel h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .panel h3 .n { background: var(--card2); color: var(--muted); font-size: 11px; padding: 1px 7px; border-radius: 10px; letter-spacing: 0; }
+  .panel h3.alert { color: var(--red); }
+  .empty-state { color: var(--dim); font-size: 13px; padding: 10px 0; }
+
+  .meter-wrap { margin-top: 4px; }
+  .meter { height: 9px; background: var(--bg); border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+  .meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--accent)); transition: width .3s; }
+  .meter.over i { background: linear-gradient(90deg, var(--accent), var(--red)); }
+  .meter-label { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 7px; }
+
+  .mini-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .mini-row:last-child { border-bottom: none; }
+  .mini-row .v { font-weight: 700; }
+
+  /* ============ REVIEW ============ */
+  .review-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+  .check { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .check:last-child { border-bottom: none; }
+  .check .cbody { flex: 1; }
+  .check .ctitle { font-size: 13.5px; font-weight: 600; }
+  .check .cdesc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .check .cgo { font-size: 12px; color: var(--accent); white-space: nowrap; }
+
+  /* ============ MODAL ============ */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(2,6,18,.7); backdrop-filter: blur(3px);
+    display: none; align-items: flex-start; justify-content: center; padding: 40px 16px; z-index: 100; overflow-y: auto;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border2); border-radius: 14px;
+    width: 100%; max-width: 620px; box-shadow: 0 24px 70px rgba(0,0,0,.6);
+  }
+  .modal-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .modal-head h2 { font-size: 15px; font-weight: 700; flex: 1; }
+  .modal-body { padding: 18px 20px; }
+  .modal-foot { display: flex; align-items: center; gap: 9px; padding: 14px 20px; border-top: 1px solid var(--border); }
+  .modal-foot .spacer { flex: 1; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); margin-bottom: 5px; }
+  .field input, .field select, .field textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 11px; outline: none; transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 76px; line-height: 1.55; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .switch { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .switch input { width: auto; accent-color: var(--accent); }
+  .modal-meta { font-size: 11.5px; color: var(--dim); padding-top: 4px; }
+
+  .banner {
+    background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3);
+    border-radius: 10px; padding: 11px 14px; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 12px; font-size: 13px;
+  }
+  .banner .spacer { flex: 1; }
+
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--card2); border: 1px solid var(--border2); border-radius: 10px;
+    padding: 10px 18px; font-size: 13px; z-index: 200; transition: transform .25s, opacity .25s; opacity: 0;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  .kbd-help { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg2); border-top: 1px solid var(--border); padding: 7px 24px; font-size: 11.5px; color: var(--dim); display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  .kbd-help b { color: var(--muted); font-weight: 600; font-family: ui-monospace, Menlo, monospace; }
+  @media (max-width: 700px) { .kbd-help { display: none; } .wrap { padding: 16px 14px 40px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="brand">
+      <h1>Business Command Center</h1>
+      <span class="sub" id="todayLabel"></span>
+    </div>
+    <div class="header-actions">
+      <button class="save-dot" id="saveDot" onclick="openSync()" title="Sync settings"><i></i><span id="syncLabel">Local only</span></button>
+      <button class="btn sm" id="syncNowBtn" onclick="syncNow(true)">Sync now</button>
+      <button class="btn sm" onclick="openProjects()">Projects &amp; Areas</button>
+      <button class="btn sm" onclick="exportData()">Export</button>
+      <button class="btn sm" onclick="document.getElementById('importFile').click()">Import</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(this)">
+    </div>
+  </div>
+
+  <div id="sampleBanner"></div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="capture-box">
+    <div class="capture">
+      <span class="plus">+</span>
+      <input id="captureInput" placeholder="Capture anything. Try: Draft Q3 launch email #Launch @deep !1 ~45m due:fri" autocomplete="off">
+      <button class="btn primary" onclick="commitCapture()">Add</button>
+      <button class="btn" onclick="openTask()" title="Open the full form (D)">Details&hellip;</button>
+    </div>
+    <div class="parse-hint" id="parseHint"></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tabs" id="tabs">
+      <button data-v="today" class="active">Today</button>
+      <button data-v="kanban">Kanban</button>
+      <button data-v="list">List</button>
+      <button data-v="review">Weekly Review</button>
+    </div>
+    <div class="filters" id="filters">
+      <input type="search" id="fq" placeholder="Search tasks..." oninput="setFilter('q', this.value)">
+      <select id="fArea" onchange="setFilter('area', this.value)"></select>
+      <select id="fProject" onchange="setFilter('project', this.value)"></select>
+      <select id="fPriority" onchange="setFilter('priority', this.value)">
+        <option value="">Any priority</option>
+        <option value="1">P1 Critical</option>
+        <option value="2">P2 High</option>
+        <option value="3">P3 Normal</option>
+        <option value="4">P4 Low</option>
+      </select>
+      <select id="fContext" onchange="setFilter('context', this.value)"></select>
+      <select id="fEnergy" onchange="setFilter('energy', this.value)">
+        <option value="">Any energy</option>
+        <option value="high">High energy</option>
+        <option value="med">Medium energy</option>
+        <option value="low">Low energy</option>
+      </select>
+      <label class="switch"><input type="checkbox" id="fSomeday" onchange="setFilter('someday', this.checked)"> Someday</label>
+      <button class="btn ghost sm chip-clear" onclick="clearFilters()">Clear</button>
+    </div>
+  </div>
+
+  <div id="view"></div>
+</div>
+
+<!-- TASK MODAL -->
+<div class="overlay" id="taskOverlay" onclick="if(event.target===this) closeTask()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="taskModalTitle">Task</h2>
+      <button class="btn ghost sm" onclick="closeTask()">Esc</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Next action</label>
+        <input id="tTitle" placeholder="Start with a verb. What is the very next physical action?">
+      </div>
+      <div class="grid3">
+        <div class="field"><label>Status</label>
+          <select id="tStatus">
+            <option value="inbox">Inbox</option>
+            <option value="next">Next Up</option>
+            <option value="doing">In Progress</option>
+            <option value="waiting">Waiting On</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+        <div class="field"><label>Priority</label>
+          <select id="tPriority">
+            <option value="1">P1 Critical</option>
+            <option value="2">P2 High</option>
+            <option value="3">P3 Normal</option>
+            <option value="4">P4 Low</option>
+          </select>
+        </div>
+        <div class="field"><label>Project</label><select id="tProject"></select></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label>Context</label><input id="tContext" list="ctxList" placeholder="@deep"><datalist id="ctxList"></datalist></div>
+        <div class="field"><label>Energy</label>
+          <select id="tEnergy"><option value="">Not set</option><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select>
+        </div>
+        <div class="field"><label>Estimate (min)</label><input id="tEstimate" type="number" min="0" step="5" placeholder="30"></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label>Due date</label><input id="tDue" type="date"></div>
+        <div class="field"><label>Do on</label><input id="tScheduled" type="date"></div>
+        <div class="field"><label>Repeat</label>
+          <select id="tRepeat"><option value="">None</option><option value="daily">Daily</option><option value="weekdays">Weekdays</option><option value="weekly">Weekly</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option></select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Waiting on (who / what)</label><input id="tWaiting" placeholder="Reply from designer"></div>
+        <div class="field"><label>Tags (comma separated)</label><input id="tTags" placeholder="revenue, q3"></div>
+      </div>
+      <div class="field"><label>Notes</label><textarea id="tNotes" placeholder="Context, links, definition of done..."></textarea></div>
+      <div style="display:flex; gap:18px; flex-wrap:wrap">
+        <label class="switch"><input type="checkbox" id="tFlag"> Flag as must-do</label>
+        <label class="switch"><input type="checkbox" id="tSomeday"> Someday / maybe</label>
+      </div>
+      <div class="modal-meta" id="tMeta"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn danger sm" id="tDelete" onclick="deleteTask()">Delete</button>
+      <span class="spacer"></span>
+      <button class="btn" onclick="closeTask()">Cancel</button>
+      <button class="btn primary" onclick="saveTask()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROJECTS MODAL -->
+<div class="overlay" id="projOverlay" onclick="if(event.target===this) closeProjects()">
+  <div class="modal">
+    <div class="modal-head"><h2>Projects &amp; Areas</h2><button class="btn ghost sm" onclick="closeProjects()">Esc</button></div>
+    <div class="modal-body" id="projBody"></div>
+    <div class="modal-foot">
+      <button class="btn danger sm" onclick="resetAll()">Reset everything</button>
+      <span class="spacer"></span>
+      <button class="btn primary" onclick="closeProjects()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- SYNC MODAL -->
+<div class="overlay" id="syncOverlay" onclick="if(event.target===this) closeSync()">
+  <div class="modal">
+    <div class="modal-head"><h2>Cross-device sync</h2><button class="btn ghost sm" onclick="closeSync()">Esc</button></div>
+    <div class="modal-body" id="syncBody"></div>
+    <div class="modal-foot">
+      <button class="btn danger sm" id="syncDisconnect" onclick="disconnectSync()">Disconnect</button>
+      <span class="spacer"></span>
+      <button class="btn" onclick="closeSync()">Close</button>
+      <button class="btn primary" id="syncConnectBtn" onclick="connectSync()">Connect</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="kbd-help">
+  <span><b>/</b> capture</span><span><b>d</b> full form</span><span><b>1-4</b> switch view</span><span><b>Esc</b> close</span>
+  <span><b>#</b> project</span><span><b>@</b> context</span><span><b>!1</b> priority</span><span><b>~45m</b> estimate</span><span><b>due:fri</b> deadline</span><span><b>^high</b> energy</span><span><b>*</b> flag</span>
+</div>
+
+<script>
+/* =========================================================================
+   STORAGE
+   ========================================================================= */
+const KEY = 'bcc-data-v1';
+const STATUSES = [
+  { id:'inbox',   name:'Inbox',       color:'#94a3b8' },
+  { id:'next',    name:'Next Up',     color:'#3b82f6' },
+  { id:'doing',   name:'In Progress', color:'#f59e0b' },
+  { id:'waiting', name:'Waiting On',  color:'#a855f7' },
+  { id:'done',    name:'Done',        color:'#22c55e' }
+];
+const DEFAULT_CONTEXTS = ['@deep','@shallow','@calls','@email','@create','@review','@errand'];
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function todayStr(d){ const t = d||new Date(); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
+function addDays(dateStr, n){ const d = new Date(dateStr+'T12:00:00'); d.setDate(d.getDate()+n); return todayStr(d); }
+function addMonths(dateStr, n){ const d = new Date(dateStr+'T12:00:00'); d.setMonth(d.getMonth()+n); return todayStr(d); }
+
+function seed(){
+  const areas = [
+    { id:'a-content', name:'Content & Marketing', color:'#a855f7' },
+    { id:'a-offer',   name:'Product & Offers',    color:'#f59e0b' },
+    { id:'a-revenue', name:'Sales & Revenue',     color:'#22c55e' },
+    { id:'a-audience',name:'Audience & Community',color:'#06b6d4' },
+    { id:'a-ops',     name:'Systems & Admin',     color:'#64748b' },
+    { id:'a-finance', name:'Finance',             color:'#3b82f6' },
+    { id:'a-growth',  name:'Learning & R&D',      color:'#ec4899' }
+  ];
+  const projects = [
+    { id:'p-weekly',  name:'Weekly Content Engine', areaId:'a-content', status:'active' },
+    { id:'p-funnel',  name:'Funnel & Lead Magnets', areaId:'a-revenue', status:'active' },
+    { id:'p-systems', name:'Business Systems',      areaId:'a-ops',     status:'active' }
+  ];
+  const t = todayStr();
+  const tasks = [
+    mkTask({ title:'Process inbox to zero', status:'next', priority:2, projectId:'p-systems', context:'@admin', estimate:20, energy:'low', due:t, repeat:'weekdays' }),
+    mkTask({ title:'Run the weekly review', status:'next', priority:1, projectId:'p-systems', context:'@review', estimate:45, energy:'med', due:addDays(t,3), repeat:'weekly', flag:true }),
+    mkTask({ title:'Draft this week’s article', status:'doing', priority:1, projectId:'p-weekly', context:'@deep', estimate:90, energy:'high' }),
+    mkTask({ title:'Record long form video script', status:'next', priority:2, projectId:'p-weekly', context:'@create', estimate:60, energy:'high' }),
+    mkTask({ title:'Review last month’s lead numbers', status:'next', priority:3, projectId:'p-funnel', context:'@review', estimate:30, energy:'med', due:addDays(t,5) }),
+    mkTask({ title:'Reply from designer on landing page', status:'waiting', priority:3, projectId:'p-funnel', waitingOn:'Designer', estimate:0 }),
+    mkTask({ title:'Map out the 2026 offer ladder', status:'inbox', priority:3, areaOnly:'a-offer', someday:true, estimate:120, energy:'high' })
+  ];
+  return { version:1, sample:true, areas, projects, tasks,
+    settings:{ wipLimit:3, dailyCapacity:240, lastReview:null },
+    meta:{ updatedAt:new Date().toISOString() } };
+}
+
+function mkTask(o){
+  return {
+    id: uid(),
+    title: o.title || 'Untitled',
+    notes: o.notes || '',
+    status: o.status || 'inbox',
+    priority: o.priority || 3,
+    projectId: o.projectId || '',
+    areaOnly: o.areaOnly || '',
+    context: o.context || '',
+    energy: o.energy || '',
+    estimate: o.estimate == null ? null : o.estimate,
+    due: o.due || '',
+    scheduled: o.scheduled || '',
+    tags: o.tags || [],
+    waitingOn: o.waitingOn || '',
+    repeat: o.repeat || '',
+    flag: !!o.flag,
+    someday: !!o.someday,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    completedAt: null,
+    order: Date.now() + Math.random()
+  };
+}
+
+let DB;
+try {
+  const raw = localStorage.getItem(KEY);
+  DB = raw ? JSON.parse(raw) : seed();
+} catch(e) { DB = seed(); }
+if (!DB.settings) DB.settings = { wipLimit:3, dailyCapacity:240, lastReview:null };
+if (!DB.areas) DB.areas = [];
+if (!DB.projects) DB.projects = [];
+if (!DB.tasks) DB.tasks = [];
+
+function save(){
+  DB.meta = DB.meta || {};
+  DB.meta.updatedAt = new Date().toISOString();
+  localStorage.setItem(KEY, JSON.stringify(DB));
+  scheduleAutoPush();
+}
+
+/* =========================================================================
+   CROSS-DEVICE SYNC (GitHub Contents API)
+
+   The app itself is public so GitHub Pages can serve it. The task data is NOT.
+   It lives in a separate private repo and is reached with a fine-grained token
+   that is stored only in this browser's localStorage and never committed.
+   ========================================================================= */
+const SYNC_KEY = 'bcc-sync-v1';
+const SYNC_DEFAULTS = { token:'', owner:'jscott-62', repo:'bcc-data', path:'tasks.json', lastSyncedAt:null };
+
+let SYNC;
+try { SYNC = Object.assign({}, SYNC_DEFAULTS, JSON.parse(localStorage.getItem(SYNC_KEY) || '{}')); }
+catch(e){ SYNC = Object.assign({}, SYNC_DEFAULTS); }
+
+let remoteSha = null;
+let pendingConflict = null;
+let pushTimer = null;
+let lastSyncAttempt = 0;
+
+function saveSyncCfg(){ localStorage.setItem(SYNC_KEY, JSON.stringify(SYNC)); }
+
+function b64encode(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000));
+  return btoa(bin);
+}
+function b64decode(b64){
+  const bin = atob(String(b64).replace(/\s/g,''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function apiUrl(){ return 'https://api.github.com/repos/'+SYNC.owner+'/'+SYNC.repo+'/contents/'+SYNC.path; }
+function ghHeaders(){
+  return { 'Authorization':'Bearer '+SYNC.token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28' };
+}
+function ghErr(status){
+  if (status === 401) return 'Token rejected. It may be expired or mistyped.';
+  if (status === 403) return 'Token lacks Contents write access to that repo.';
+  if (status === 404) return 'Repo or file not found. Check the owner and repo name.';
+  if (status === 409 || status === 422) return 'Version conflict on write.';
+  return 'GitHub returned '+status+'.';
+}
+
+function setSyncStatus(state, msg){
+  const chip = document.getElementById('saveDot');
+  const label = document.getElementById('syncLabel');
+  if (!chip || !label) return;
+  chip.className = 'save-dot ' + (state === 'off' ? '' : state === 'conflict' ? 'err' : state);
+  label.textContent = msg;
+  chip.title = SYNC.token
+    ? 'Synced to '+SYNC.owner+'/'+SYNC.repo+'/'+SYNC.path+(SYNC.lastSyncedAt ? '\nLast sync: '+new Date(SYNC.lastSyncedAt).toLocaleString() : '')
+    : 'Click to set up cross-device sync';
+}
+
+async function ghGet(){
+  const r = await fetch(apiUrl()+'?ref=HEAD&t='+Date.now(), { headers: ghHeaders(), cache:'no-store' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(ghErr(r.status));
+  const j = await r.json();
+  return { data: JSON.parse(b64decode(j.content)), sha: j.sha };
+}
+
+async function ghPut(str, sha){
+  const body = { message:'Command Center sync '+new Date().toISOString(), content: b64encode(str) };
+  if (sha) body.sha = sha;
+  const r = await fetch(apiUrl(), { method:'PUT', headers: Object.assign({'Content-Type':'application/json'}, ghHeaders()), body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(ghErr(r.status));
+  return r.json();
+}
+
+async function pushLocal(){
+  const str = JSON.stringify(DB, null, 2);
+  let res;
+  try {
+    res = await ghPut(str, remoteSha);
+  } catch(e){
+    // Stale sha. Re-read the head and try once more.
+    const cur = await ghGet();
+    remoteSha = cur ? cur.sha : null;
+    res = await ghPut(str, remoteSha);
+  }
+  remoteSha = res.content.sha;
+  SYNC.lastSyncedAt = DB.meta.updatedAt;
+  saveSyncCfg();
+  setSyncStatus('ok','Synced');
+}
+
+function adoptRemote(data, stamp){
+  DB = data;
+  if (!DB.settings) DB.settings = { wipLimit:3, dailyCapacity:240, lastReview:null };
+  if (!DB.areas) DB.areas = [];
+  if (!DB.projects) DB.projects = [];
+  if (!DB.tasks) DB.tasks = [];
+  localStorage.setItem(KEY, JSON.stringify(DB));
+  SYNC.lastSyncedAt = stamp;
+  saveSyncCfg();
+  setSyncStatus('ok','Synced');
+  render();
+}
+
+function scheduleAutoPush(){
+  if (!SYNC.token){ setSyncStatus('off','Local only'); return; }
+  clearTimeout(pushTimer);
+  setSyncStatus('warn','Unsynced');
+  pushTimer = setTimeout(()=> syncNow(false), 4000);
+}
+
+async function syncNow(manual){
+  if (!SYNC.token){ if (manual) openSync(); return; }
+  clearTimeout(pushTimer);
+  lastSyncAttempt = Date.now();
+  setSyncStatus('busy','Syncing');
+  try {
+    const remote = await ghGet();
+    const L = (DB.meta && DB.meta.updatedAt) || '';
+    const S = SYNC.lastSyncedAt || '';
+
+    if (!remote){ await pushLocal(); if (manual) toast('Created '+SYNC.path+' in '+SYNC.repo); return; }
+
+    remoteSha = remote.sha;
+    const R = (remote.data.meta && remote.data.meta.updatedAt) || '';
+
+    if (R === L){ SYNC.lastSyncedAt = R; saveSyncCfg(); setSyncStatus('ok','Synced'); if (manual) toast('Already up to date'); return; }
+
+    const localChanged = L !== S;
+    const remoteChanged = R !== S;
+
+    if (remoteChanged && !localChanged){ adoptRemote(remote.data, R); toast('Pulled the latest from GitHub'); return; }
+    if (localChanged && !remoteChanged){ await pushLocal(); if (manual) toast('Pushed to GitHub'); return; }
+
+    pendingConflict = { data: remote.data, R:R, L:L };
+    setSyncStatus('conflict','Conflict');
+    if (manual) openSync(); else toast('Sync conflict. Click the sync chip to resolve.');
+  } catch(e){
+    setSyncStatus('err', 'Sync error');
+    if (manual) toast(e.message || 'Sync failed');
+  }
+}
+
+async function resolveConflict(which){
+  if (!pendingConflict) return;
+  if (which === 'remote'){
+    adoptRemote(pendingConflict.data, pendingConflict.R);
+    toast('Took the GitHub version');
+  } else {
+    setSyncStatus('busy','Syncing');
+    try { await pushLocal(); toast('Kept this computer’s version'); }
+    catch(e){ setSyncStatus('err','Sync error'); toast(e.message||'Push failed'); return; }
+  }
+  pendingConflict = null;
+  renderSyncBody();
+}
+
+/* ---------- sync dialog ---------- */
+function openSync(){ renderSyncBody(); document.getElementById('syncOverlay').classList.add('open'); }
+function closeSync(){ document.getElementById('syncOverlay').classList.remove('open'); }
+
+function renderSyncBody(){
+  const connected = !!SYNC.token;
+  document.getElementById('syncDisconnect').style.display = connected ? '' : 'none';
+  document.getElementById('syncConnectBtn').textContent = connected ? 'Save changes' : 'Connect';
+
+  let h = '';
+
+  if (pendingConflict){
+    h += '<div class="conflict"><h4>Both copies changed</h4>'
+      + '<div>This computer and GitHub were both edited since the last sync. Pick which one wins. The other is overwritten, so export a backup first if you are unsure.</div>'
+      + '<div style="margin-top:9px;font-size:12px;color:var(--muted)">This computer: '+new Date(pendingConflict.L).toLocaleString()+' &nbsp;·&nbsp; GitHub: '+new Date(pendingConflict.R).toLocaleString()+'</div>'
+      + '<div class="cbtns">'
+      + '<button class="btn sm primary" onclick="resolveConflict(\'local\')">Keep this computer</button>'
+      + '<button class="btn sm" onclick="resolveConflict(\'remote\')">Take the GitHub version</button>'
+      + '<button class="btn sm ghost" onclick="exportData()">Export backup first</button>'
+      + '</div></div>';
+  }
+
+  if (connected){
+    h += '<div class="panel" style="padding:13px 15px;margin-bottom:15px">'
+      + '<div class="mini-row"><span>Status</span><span class="v">'+(pendingConflict?'Needs attention':'Connected')+'</span></div>'
+      + '<div class="mini-row"><span>Data file</span><span class="v" style="font-size:12px">'+esc(SYNC.owner)+'/'+esc(SYNC.repo)+'/'+esc(SYNC.path)+'</span></div>'
+      + '<div class="mini-row"><span>Last synced</span><span class="v" style="font-size:12px">'+(SYNC.lastSyncedAt ? new Date(SYNC.lastSyncedAt).toLocaleString() : 'never')+'</span></div>'
+      + '<div class="mini-row"><span>Tasks held here</span><span class="v">'+DB.tasks.length+'</span></div>'
+      + '</div>'
+      + '<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">'
+      + '<button class="btn sm primary" onclick="syncNow(true)">Sync now</button>'
+      + '<button class="btn sm" onclick="forcePull()">Force pull from GitHub</button>'
+      + '<button class="btn sm" onclick="forcePush()">Force push to GitHub</button>'
+      + '</div>';
+  } else {
+    h += '<ol class="steps">'
+      + '<li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub fine-grained tokens</a>.</li>'
+      + '<li>Under <b>Repository access</b> choose <b>Only select repositories</b> and pick <code>'+esc(SYNC.repo)+'</code>.</li>'
+      + '<li>Under <b>Permissions &rarr; Repository permissions</b>, set <b>Contents</b> to <b>Read and write</b>. Nothing else is needed.</li>'
+      + '<li>Generate the token, copy it, and paste it below. It is stored only in this browser and never leaves it except to talk to GitHub.</li>'
+      + '</ol>';
+  }
+
+  h += '<div class="field"><label>Personal access token</label>'
+    + '<input type="password" id="sToken" placeholder="github_pat_..." autocomplete="off" spellcheck="false" value="'+esc(SYNC.token)+'"></div>'
+    + '<div class="grid3">'
+    + '<div class="field"><label>Owner</label><input id="sOwner" value="'+esc(SYNC.owner)+'" spellcheck="false"></div>'
+    + '<div class="field"><label>Private data repo</label><input id="sRepo" value="'+esc(SYNC.repo)+'" spellcheck="false"></div>'
+    + '<div class="field"><label>File path</label><input id="sPath" value="'+esc(SYNC.path)+'" spellcheck="false"></div>'
+    + '</div>'
+    + '<div style="font-size:12px;color:var(--dim);line-height:1.6">'
+    + 'Changes push automatically a few seconds after you make them, and the app pulls when you open or refocus the tab. '
+    + 'On a second computer, load the same URL, paste the token once, and your tasks arrive.'
+    + '</div>';
+
+  document.getElementById('syncBody').innerHTML = h;
+}
+
+async function connectSync(){
+  const token = document.getElementById('sToken').value.trim();
+  const owner = document.getElementById('sOwner').value.trim();
+  const repo  = document.getElementById('sRepo').value.trim();
+  const path  = document.getElementById('sPath').value.trim();
+  if (!token){ toast('Paste a token first'); return; }
+  if (!owner || !repo || !path){ toast('Owner, repo and path are all required'); return; }
+
+  const prev = Object.assign({}, SYNC);
+  SYNC.token = token; SYNC.owner = owner; SYNC.repo = repo; SYNC.path = path;
+  setSyncStatus('busy','Checking');
+  try {
+    const r = await fetch('https://api.github.com/repos/'+owner+'/'+repo, { headers: ghHeaders() });
+    if (!r.ok) throw new Error(ghErr(r.status));
+    const info = await r.json();
+    if (!info.private){
+      if (!confirm('Heads up: '+owner+'/'+repo+' is a PUBLIC repo. Your task list would be readable by anyone. Continue anyway?')){
+        SYNC = prev; setSyncStatus(SYNC.token?'ok':'off', SYNC.token?'Synced':'Local only'); return;
+      }
+    }
+    saveSyncCfg();
+    remoteSha = null;
+    await syncNow(true);
+    renderSyncBody();
+  } catch(e){
+    SYNC = prev; saveSyncCfg();
+    setSyncStatus('err','Sync error');
+    toast(e.message || 'Could not connect');
+  }
+}
+
+function disconnectSync(){
+  if (!confirm('Disconnect sync on this computer? Your tasks stay here, they just stop syncing. The token is removed from this browser.')) return;
+  SYNC = Object.assign({}, SYNC_DEFAULTS);
+  saveSyncCfg();
+  remoteSha = null; pendingConflict = null;
+  setSyncStatus('off','Local only');
+  renderSyncBody();
+  toast('Sync disconnected');
+}
+
+async function forcePull(){
+  if (!confirm('Replace everything on this computer with the GitHub copy?')) return;
+  setSyncStatus('busy','Syncing');
+  try {
+    const remote = await ghGet();
+    if (!remote){ toast('Nothing stored in GitHub yet'); setSyncStatus('warn','Unsynced'); return; }
+    remoteSha = remote.sha;
+    adoptRemote(remote.data, (remote.data.meta && remote.data.meta.updatedAt) || new Date().toISOString());
+    pendingConflict = null; renderSyncBody();
+    toast('Pulled from GitHub');
+  } catch(e){ setSyncStatus('err','Sync error'); toast(e.message||'Pull failed'); }
+}
+
+async function forcePush(){
+  if (!confirm('Overwrite the GitHub copy with what is on this computer?')) return;
+  setSyncStatus('busy','Syncing');
+  try {
+    const cur = await ghGet();
+    remoteSha = cur ? cur.sha : null;
+    await pushLocal();
+    pendingConflict = null; renderSyncBody();
+    toast('Pushed to GitHub');
+  } catch(e){ setSyncStatus('err','Sync error'); toast(e.message||'Push failed'); }
+}
+
+/* =========================================================================
+   VIEW STATE
+   ========================================================================= */
+let view = 'today';
+let groupBy = 'project';
+let filters = { q:'', area:'', project:'', priority:'', context:'', energy:'', someday:false };
+
+/* =========================================================================
+   HELPERS
+   ========================================================================= */
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function taskById(id){ return DB.tasks.find(t => t.id === id); }
+function projectById(id){ return DB.projects.find(p => p.id === id); }
+function areaById(id){ return DB.areas.find(a => a.id === id); }
+function areaOf(task){
+  if (task.projectId){ const p = projectById(task.projectId); if (p) return areaById(p.areaId); }
+  return task.areaOnly ? areaById(task.areaOnly) : null;
+}
+function allContexts(){
+  const s = new Set(DEFAULT_CONTEXTS);
+  DB.tasks.forEach(t => { if (t.context) s.add(t.context); });
+  return [...s].sort();
+}
+function fmtDate(ds){
+  if (!ds) return '';
+  const t = todayStr();
+  if (ds === t) return 'Today';
+  if (ds === addDays(t,1)) return 'Tomorrow';
+  if (ds === addDays(t,-1)) return 'Yesterday';
+  const d = new Date(ds+'T12:00:00');
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString('en-US', sameYear ? {month:'short',day:'numeric'} : {month:'short',day:'numeric',year:'numeric'});
+}
+function fmtMins(m){
+  if (m == null || m === '' || m === 0) return '';
+  if (m < 60) return m + 'm';
+  const h = Math.floor(m/60), r = m%60;
+  return r ? h+'h '+r+'m' : h+'h';
+}
+function dueClass(ds){
+  if (!ds) return '';
+  const t = todayStr();
+  if (ds < t) return 'over';
+  if (ds === t) return 'today';
+  return '';
+}
+function isOverdue(t){ return t.status !== 'done' && t.due && t.due < todayStr(); }
+function isDueToday(t){ return t.status !== 'done' && t.due === todayStr(); }
+function weekAgo(){ return addDays(todayStr(), -7); }
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=> el.classList.remove('show'), 2200);
+}
+
+/* =========================================================================
+   FILTERING
+   ========================================================================= */
+function matches(t){
+  if (!filters.someday && t.someday) return false;
+  if (filters.q){
+    const q = filters.q.toLowerCase();
+    const proj = t.projectId ? (projectById(t.projectId)||{}).name || '' : '';
+    const hay = (t.title+' '+t.notes+' '+(t.tags||[]).join(' ')+' '+t.context+' '+proj+' '+t.waitingOn).toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  if (filters.project && t.projectId !== filters.project) return false;
+  if (filters.area){ const a = areaOf(t); if (!a || a.id !== filters.area) return false; }
+  if (filters.priority && String(t.priority) !== filters.priority) return false;
+  if (filters.context && t.context !== filters.context) return false;
+  if (filters.energy && t.energy !== filters.energy) return false;
+  return true;
+}
+function visibleTasks(){ return DB.tasks.filter(matches); }
+
+function setFilter(k, v){ filters[k] = v; render(); }
+function clearFilters(){
+  filters = { q:'', area:'', project:'', priority:'', context:'', energy:'', someday:false };
+  document.getElementById('fq').value = '';
+  ['fArea','fProject','fPriority','fContext','fEnergy'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fSomeday').checked = false;
+  render();
+}
+
+/* =========================================================================
+   QUICK CAPTURE PARSER
+   ========================================================================= */
+const DAYS = { sun:0, mon:1, tue:2, tues:2, wed:3, thu:4, thur:4, thurs:4, fri:5, sat:6 };
+
+function parseDue(token){
+  const t = todayStr();
+  const v = token.toLowerCase();
+  if (v === 'today') return t;
+  if (v === 'tomorrow' || v === 'tmr') return addDays(t,1);
+  if (v === 'eow' || v === 'friday') return nextWeekday(5);
+  if (v === 'eom'){ const d = new Date(); return todayStr(new Date(d.getFullYear(), d.getMonth()+1, 0)); }
+  if (/^\+\d+d$/.test(v)) return addDays(t, parseInt(v.slice(1)));
+  if (/^\+\d+w$/.test(v)) return addDays(t, parseInt(v.slice(1))*7);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  if (/^\d{1,2}\/\d{1,2}$/.test(v)){
+    const [m,dd] = v.split('/').map(Number);
+    return todayStr(new Date(new Date().getFullYear(), m-1, dd));
+  }
+  const key = Object.keys(DAYS).find(k => v.startsWith(k));
+  if (key) return nextWeekday(DAYS[key]);
+  return '';
+}
+function nextWeekday(target){
+  const d = new Date();
+  let diff = (target - d.getDay() + 7) % 7;
+  if (diff === 0) diff = 7;
+  return addDays(todayStr(), diff);
+}
+
+function parseCapture(text){
+  const out = { priority:3, projectName:'', context:'', estimate:null, due:'', energy:'', flag:false, someday:false, tags:[] };
+  let s = ' ' + text + ' ';
+
+  s = s.replace(/\s!([1-4])\b/g, (m,p) => { out.priority = +p; return ' '; });
+  s = s.replace(/\sdue:(\S+)/gi, (m,d) => { const v = parseDue(d); if (v) out.due = v; return ' '; });
+  s = s.replace(/\s~(\d+(?:\.\d+)?)(m|min|h|hr)?\b/gi, (m,n,u) => {
+    const num = parseFloat(n);
+    out.estimate = (u && u.toLowerCase().startsWith('h')) ? Math.round(num*60) : Math.round(num);
+    return ' ';
+  });
+  s = s.replace(/\s\^(high|med|medium|low)\b/gi, (m,e) => { out.energy = e.toLowerCase().startsWith('med') ? 'med' : e.toLowerCase(); return ' '; });
+  s = s.replace(/\s@([\w-]+)/g, (m,c) => { out.context = '@'+c.toLowerCase(); return ' '; });
+
+  // #"Multi Word Project" is explicit. Bare #Word greedily tries up to 4 words but
+  // only keeps the extra words if they actually match a project you already have,
+  // so "Ship #Tax invoices today" does not invent a project called "Tax invoices".
+  s = s.replace(/\s#"([^"]+)"/g, (m,p) => { out.projectName = p.trim(); return ' '; });
+  s = s.replace(/\s#([\w&'-]+(?:[ \t]+[\w&'-]+){0,3})/g, (m,phrase) => {
+    const words = phrase.trim().split(/\s+/);
+    let take = 1;
+    for (let n = words.length; n >= 1; n--){
+      const cand = words.slice(0,n).join(' ').toLowerCase();
+      if (DB.projects.some(p => { const nm = p.name.toLowerCase(); return nm === cand || nm.startsWith(cand + ' '); })){ take = n; break; }
+    }
+    out.projectName = words.slice(0, take).join(' ');
+    const rest = words.slice(take);
+    return rest.length ? ' ' + rest.join(' ') + ' ' : ' ';
+  });
+  s = s.replace(/\s\+([\w-]+)/g, (m,t) => { out.tags.push(t.toLowerCase()); return ' '; });
+  s = s.replace(/\s\?\?\s/g, () => { out.someday = true; return ' '; });
+  s = s.replace(/\s\*\s/g, () => { out.flag = true; return ' '; });
+  s = s.replace(/\s\*$/, () => { out.flag = true; return ' '; });
+
+  out.title = s.replace(/\s+/g,' ').trim();
+  return out;
+}
+
+function renderParseHint(){
+  const raw = document.getElementById('captureInput').value;
+  const el = document.getElementById('parseHint');
+  if (!raw.trim()){
+    el.innerHTML = '<span class="k">#project</span><span class="k">#"two word project"</span><span class="k">@context</span><span class="k">!1</span><span class="k">~45m</span><span class="k">due:fri</span><span class="k">^high</span><span class="k">+tag</span><span class="k">*</span> flagged &nbsp;<span class="k">??</span> someday';
+    return;
+  }
+  const p = parseCapture(raw);
+  const bits = [];
+  bits.push('<span class="pill">P'+p.priority+'</span>');
+  if (p.projectName) bits.push('<span class="pill proj">'+esc(p.projectName)+'</span>');
+  if (p.context) bits.push('<span class="pill ctx">'+esc(p.context)+'</span>');
+  if (p.due) bits.push('<span class="pill due '+dueClass(p.due)+'">'+fmtDate(p.due)+'</span>');
+  if (p.estimate) bits.push('<span class="pill est">'+fmtMins(p.estimate)+'</span>');
+  if (p.energy) bits.push('<span class="pill energy-'+p.energy+'">'+p.energy+' energy</span>');
+  p.tags.forEach(t => bits.push('<span class="pill tag">#'+esc(t)+'</span>'));
+  if (p.flag) bits.push('<span class="pill flag">flagged</span>');
+  if (p.someday) bits.push('<span class="pill">someday</span>');
+  el.innerHTML = '<span style="color:var(--text)">'+esc(p.title || '(no title yet)')+'</span> ' + bits.join(' ');
+}
+
+function commitCapture(){
+  const input = document.getElementById('captureInput');
+  const raw = input.value.trim();
+  if (!raw) return;
+  const p = parseCapture(raw);
+  if (!p.title){ toast('Give the task a title'); return; }
+
+  let projectId = '';
+  if (p.projectName){
+    const q = p.projectName.toLowerCase();
+    const found = DB.projects.find(x => x.name.toLowerCase() === q)
+               || DB.projects.find(x => x.name.toLowerCase().startsWith(q))
+               || DB.projects.find(x => x.name.toLowerCase().includes(q));
+    if (found) projectId = found.id;
+    else {
+      const np = { id:uid(), name:p.projectName, areaId:(DB.areas[0]||{}).id || '', status:'active' };
+      DB.projects.push(np);
+      projectId = np.id;
+      toast('Created project "'+p.projectName+'"');
+    }
+  }
+  const t = mkTask({
+    title:p.title, priority:p.priority, projectId, context:p.context,
+    estimate:p.estimate, due:p.due, energy:p.energy, tags:p.tags,
+    flag:p.flag, someday:p.someday,
+    status: (p.due || p.priority <= 2) && !p.someday ? 'next' : 'inbox'
+  });
+  DB.tasks.unshift(t);
+  input.value = '';
+  save(); render(); renderParseHint();
+}
+
+/* =========================================================================
+   MUTATIONS
+   ========================================================================= */
+function toggleDone(id, ev){
+  if (ev) ev.stopPropagation();
+  const t = taskById(id); if (!t) return;
+  if (t.status === 'done'){
+    t.status = 'next'; t.completedAt = null;
+  } else {
+    t.status = 'done'; t.completedAt = new Date().toISOString();
+    if (t.repeat) spawnRepeat(t);
+  }
+  t.updatedAt = new Date().toISOString();
+  save(); render();
+}
+
+function spawnRepeat(t){
+  const base = t.due || todayStr();
+  let next;
+  switch(t.repeat){
+    case 'daily': next = addDays(base,1); break;
+    case 'weekdays': { next = addDays(base,1); const d = new Date(next+'T12:00:00'); if (d.getDay()===6) next = addDays(next,2); if (d.getDay()===0) next = addDays(next,1); break; }
+    case 'weekly': next = addDays(base,7); break;
+    case 'biweekly': next = addDays(base,14); break;
+    case 'monthly': next = addMonths(base,1); break;
+    case 'quarterly': next = addMonths(base,3); break;
+    default: return;
+  }
+  const clone = mkTask({
+    title:t.title, notes:t.notes, status:'next', priority:t.priority, projectId:t.projectId,
+    areaOnly:t.areaOnly, context:t.context, energy:t.energy, estimate:t.estimate,
+    due:next, tags:[...(t.tags||[])], repeat:t.repeat, flag:t.flag
+  });
+  DB.tasks.unshift(clone);
+  toast('Next occurrence scheduled for ' + fmtDate(next));
+}
+
+function moveTask(id, status, beforeId){
+  const t = taskById(id); if (!t) return;
+  if (status === 'done' && t.status !== 'done'){
+    t.completedAt = new Date().toISOString();
+    if (t.repeat) spawnRepeat(t);
+  }
+  if (status !== 'done') t.completedAt = null;
+  t.status = status;
+  t.updatedAt = new Date().toISOString();
+  if (beforeId && beforeId !== id){
+    const target = taskById(beforeId);
+    if (target) t.order = target.order - 0.5;
+  } else {
+    const inCol = DB.tasks.filter(x => x.status === status && x.id !== id);
+    t.order = inCol.length ? Math.max(...inCol.map(x=>x.order)) + 1 : Date.now();
+  }
+  save(); render();
+}
+
+/* =========================================================================
+   TASK MODAL
+   ========================================================================= */
+let editingId = null;
+
+function openTask(id){
+  editingId = id || null;
+  const t = id ? taskById(id) : null;
+
+  // Opening the blank form carries over whatever is already typed in the capture
+  // bar, so you can start fast and only slow down when the task needs more.
+  let draft = null;
+  if (!t){
+    const raw = document.getElementById('captureInput').value.trim();
+    if (raw){
+      const p = parseCapture(raw);
+      let pid = '';
+      if (p.projectName){
+        const q = p.projectName.toLowerCase();
+        const f = DB.projects.find(x => x.name.toLowerCase() === q)
+               || DB.projects.find(x => x.name.toLowerCase().startsWith(q))
+               || DB.projects.find(x => x.name.toLowerCase().includes(q));
+        if (f) pid = f.id;
+      }
+      draft = { title:p.title, status:'inbox', priority:p.priority, projectId:pid,
+                context:p.context, energy:p.energy, estimate:p.estimate, due:p.due,
+                tags:p.tags, flag:p.flag, someday:p.someday };
+    }
+  }
+  const src = t || draft;
+
+  document.getElementById('taskModalTitle').textContent = t ? 'Edit task' : 'New task';
+  document.getElementById('tDelete').style.display = t ? '' : 'none';
+
+  fillProjectSelect(document.getElementById('tProject'), src ? src.projectId : '');
+  document.getElementById('ctxList').innerHTML = allContexts().map(c => '<option value="'+esc(c)+'">').join('');
+
+  const v = (k, d) => src && src[k] != null ? src[k] : d;
+  document.getElementById('tTitle').value = v('title','');
+  document.getElementById('tStatus').value = v('status','inbox');
+  document.getElementById('tPriority').value = v('priority',3);
+  document.getElementById('tContext').value = v('context','');
+  document.getElementById('tEnergy').value = v('energy','');
+  document.getElementById('tEstimate').value = src && src.estimate != null ? src.estimate : '';
+  document.getElementById('tDue').value = v('due','');
+  document.getElementById('tScheduled').value = v('scheduled','');
+  document.getElementById('tRepeat').value = v('repeat','');
+  document.getElementById('tWaiting').value = v('waitingOn','');
+  document.getElementById('tTags').value = (v('tags',[])||[]).join(', ');
+  document.getElementById('tNotes').value = v('notes','');
+  document.getElementById('tFlag').checked = !!v('flag',false);
+  document.getElementById('tSomeday').checked = !!v('someday',false);
+  document.getElementById('tMeta').textContent = t
+    ? 'Created ' + new Date(t.createdAt).toLocaleString() + (t.completedAt ? '  ·  Completed ' + new Date(t.completedAt).toLocaleString() : '')
+    : '';
+
+  document.getElementById('taskOverlay').classList.add('open');
+  setTimeout(()=> document.getElementById('tTitle').focus(), 40);
+}
+
+function closeTask(){ document.getElementById('taskOverlay').classList.remove('open'); editingId = null; }
+
+function saveTask(){
+  const title = document.getElementById('tTitle').value.trim();
+  if (!title){ toast('A task needs a title'); return; }
+  const est = document.getElementById('tEstimate').value;
+  const data = {
+    title,
+    status: document.getElementById('tStatus').value,
+    priority: +document.getElementById('tPriority').value,
+    projectId: document.getElementById('tProject').value,
+    context: document.getElementById('tContext').value.trim(),
+    energy: document.getElementById('tEnergy').value,
+    estimate: est === '' ? null : +est,
+    due: document.getElementById('tDue').value,
+    scheduled: document.getElementById('tScheduled').value,
+    repeat: document.getElementById('tRepeat').value,
+    waitingOn: document.getElementById('tWaiting').value.trim(),
+    tags: document.getElementById('tTags').value.split(',').map(s=>s.trim()).filter(Boolean),
+    notes: document.getElementById('tNotes').value,
+    flag: document.getElementById('tFlag').checked,
+    someday: document.getElementById('tSomeday').checked
+  };
+  if (data.context && !data.context.startsWith('@')) data.context = '@' + data.context;
+
+  if (editingId){
+    const t = taskById(editingId);
+    const wasDone = t.status === 'done';
+    Object.assign(t, data);
+    t.updatedAt = new Date().toISOString();
+    if (!wasDone && t.status === 'done'){ t.completedAt = new Date().toISOString(); if (t.repeat) spawnRepeat(t); }
+    if (t.status !== 'done') t.completedAt = null;
+  } else {
+    DB.tasks.unshift(mkTask(data));
+    document.getElementById('captureInput').value = '';
+    renderParseHint();
+  }
+  save(); closeTask(); render();
+}
+
+function deleteTask(){
+  if (!editingId) return;
+  if (!confirm('Delete this task permanently?')) return;
+  DB.tasks = DB.tasks.filter(t => t.id !== editingId);
+  save(); closeTask(); render();
+}
+
+function fillProjectSelect(sel, val){
+  let html = '<option value="">No project</option>';
+  DB.areas.forEach(a => {
+    const ps = DB.projects.filter(p => p.areaId === a.id);
+    if (!ps.length) return;
+    html += '<optgroup label="'+esc(a.name)+'">' + ps.map(p => '<option value="'+p.id+'">'+esc(p.name)+'</option>').join('') + '</optgroup>';
+  });
+  const orphans = DB.projects.filter(p => !DB.areas.some(a => a.id === p.areaId));
+  if (orphans.length) html += '<optgroup label="Unassigned">' + orphans.map(p => '<option value="'+p.id+'">'+esc(p.name)+'</option>').join('') + '</optgroup>';
+  sel.innerHTML = html;
+  sel.value = val || '';
+}
+
+/* =========================================================================
+   PROJECTS MODAL
+   ========================================================================= */
+function openProjects(){ renderProjects(); document.getElementById('projOverlay').classList.add('open'); }
+function closeProjects(){ document.getElementById('projOverlay').classList.remove('open'); render(); }
+
+function renderProjects(){
+  let h = '';
+  h += '<div class="field"><label>Daily focus capacity (minutes)</label><input type="number" min="30" step="15" value="'+DB.settings.dailyCapacity+'" onchange="DB.settings.dailyCapacity=+this.value; save();"></div>';
+  h += '<div class="field"><label>Work in progress limit</label><input type="number" min="1" step="1" value="'+DB.settings.wipLimit+'" onchange="DB.settings.wipLimit=+this.value; save();"></div>';
+  h += '<hr style="border:none;border-top:1px solid var(--border);margin:16px 0">';
+
+  DB.areas.forEach(a => {
+    const ps = DB.projects.filter(p => p.areaId === a.id);
+    h += '<div style="margin-bottom:16px">';
+    h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">'
+       + '<span style="width:9px;height:9px;border-radius:50%;background:'+a.color+'"></span>'
+       + '<input value="'+esc(a.name)+'" onchange="renameArea(\''+a.id+'\', this.value)" style="flex:1;background:none;border:none;font-weight:700;font-size:13.5px;outline:none;color:var(--text)">'
+       + '<button class="btn ghost sm" onclick="addProject(\''+a.id+'\')">+ Project</button>'
+       + '<button class="btn ghost sm danger" onclick="delArea(\''+a.id+'\')">&times;</button>'
+       + '</div>';
+    if (!ps.length) h += '<div style="font-size:12px;color:var(--dim);padding-left:17px">No projects yet</div>';
+    ps.forEach(p => {
+      const open = DB.tasks.filter(t => t.projectId === p.id && t.status !== 'done').length;
+      h += '<div style="display:flex;align-items:center;gap:8px;padding:5px 0 5px 17px">'
+         + '<input value="'+esc(p.name)+'" onchange="renameProject(\''+p.id+'\', this.value)" style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:13px;outline:none;color:var(--text)">'
+         + '<span class="pill">'+open+' open</span>'
+         + '<button class="btn ghost sm danger" onclick="delProject(\''+p.id+'\')">&times;</button>'
+         + '</div>';
+    });
+    h += '</div>';
+  });
+  h += '<button class="btn sm" onclick="addArea()">+ Add area of responsibility</button>';
+  document.getElementById('projBody').innerHTML = h;
+}
+function addArea(){
+  const name = prompt('Area name (a lasting responsibility, not a project):');
+  if (!name) return;
+  const palette = ['#a855f7','#f59e0b','#22c55e','#06b6d4','#3b82f6','#ec4899','#64748b'];
+  DB.areas.push({ id:uid(), name, color: palette[DB.areas.length % palette.length] });
+  save(); renderProjects();
+}
+function renameArea(id, name){ const a = areaById(id); if (a && name.trim()){ a.name = name.trim(); save(); } }
+function delArea(id){
+  const ps = DB.projects.filter(p => p.areaId === id);
+  if (ps.length && !confirm('This area has '+ps.length+' project(s). They will become unassigned. Continue?')) return;
+  DB.areas = DB.areas.filter(a => a.id !== id);
+  ps.forEach(p => p.areaId = '');
+  save(); renderProjects();
+}
+function addProject(areaId){
+  const name = prompt('Project name (something with a finish line):');
+  if (!name) return;
+  DB.projects.push({ id:uid(), name, areaId, status:'active' });
+  save(); renderProjects();
+}
+function renameProject(id, name){ const p = projectById(id); if (p && name.trim()){ p.name = name.trim(); save(); } }
+function delProject(id){
+  const n = DB.tasks.filter(t => t.projectId === id).length;
+  if (n && !confirm('This project has '+n+' task(s). They will keep existing without a project. Continue?')) return;
+  DB.projects = DB.projects.filter(p => p.id !== id);
+  DB.tasks.forEach(t => { if (t.projectId === id) t.projectId = ''; });
+  save(); renderProjects();
+}
+function resetAll(){
+  if (!confirm('This wipes every task, project and area and starts fresh. Export first if you want a backup. Continue?')) return;
+  DB = seed(); save(); closeProjects(); render();
+}
+
+/* =========================================================================
+   IMPORT / EXPORT
+   ========================================================================= */
+function exportData(){
+  const blob = new Blob([JSON.stringify(DB, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'business-command-center-' + todayStr() + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Exported');
+}
+function importData(input){
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const d = JSON.parse(e.target.result);
+      if (!d.tasks) throw new Error('bad file');
+      if (!confirm('Replace all current data with this file?')) return;
+      DB = d;
+      DB.settings = DB.settings || { wipLimit:3, dailyCapacity:240, lastReview:null };
+      save(); render(); toast('Imported ' + DB.tasks.length + ' tasks');
+    } catch(err){ alert('That file could not be read as Command Center data.'); }
+  };
+  r.readAsText(f);
+  input.value = '';
+}
+function dismissSample(){ DB.sample = false; save(); render(); }
+function clearSample(){
+  if (!confirm('Remove the sample tasks and start with an empty board?')) return;
+  DB.tasks = []; DB.sample = false; save(); render();
+}
+
+/* =========================================================================
+   RENDER: CARDS + ROWS
+   ========================================================================= */
+function metaPills(t){
+  let h = '';
+  const p = t.projectId ? projectById(t.projectId) : null;
+  if (p) h += '<span class="pill proj">'+esc(p.name)+'</span>';
+  if (t.due) h += '<span class="pill due '+dueClass(t.due)+'">'+fmtDate(t.due)+'</span>';
+  if (t.estimate) h += '<span class="pill est">'+fmtMins(t.estimate)+'</span>';
+  if (t.context) h += '<span class="pill ctx">'+esc(t.context)+'</span>';
+  if (t.energy) h += '<span class="pill energy-'+t.energy+'">'+(t.energy==='med'?'medium':t.energy)+'</span>';
+  if (t.waitingOn) h += '<span class="pill wait">waiting: '+esc(t.waitingOn)+'</span>';
+  if (t.repeat) h += '<span class="pill">repeats '+esc(t.repeat)+'</span>';
+  if (t.someday) h += '<span class="pill">someday</span>';
+  (t.tags||[]).forEach(tag => h += '<span class="pill tag">'+esc(tag)+'</span>');
+  return h;
+}
+
+function cardHtml(t){
+  return '<div class="card p'+t.priority+(t.status==='done'?' done':'')+(t.someday?' someday':'')+'" draggable="true" data-id="'+t.id+'" onclick="openTask(\''+t.id+'\')">'
+    + '<div class="card-top">'
+    +   '<button class="tick'+(t.status==='done'?' on':'')+'" onclick="toggleDone(\''+t.id+'\', event)">&#10003;</button>'
+    +   '<div class="title">'+(t.flag?'<span style="color:var(--accent)">&#9873; </span>':'')+esc(t.title)+'</div>'
+    + '</div>'
+    + (metaPills(t) ? '<div class="meta">'+metaPills(t)+'</div>' : '')
+    + '</div>';
+}
+
+function rowHtml(t){
+  return '<div class="row p'+t.priority+(t.status==='done'?' done':'')+(t.someday?' someday':'')+'" onclick="openTask(\''+t.id+'\')">'
+    + '<button class="tick'+(t.status==='done'?' on':'')+'" onclick="toggleDone(\''+t.id+'\', event)">&#10003;</button>'
+    + '<div class="r-title">'+(t.flag?'<span style="color:var(--accent)">&#9873; </span>':'')+esc(t.title)+'</div>'
+    + '<div class="r-meta">'+metaPills(t)+'</div>'
+    + '<div class="r-status">'+(STATUSES.find(s=>s.id===t.status)||{}).name+'</div>'
+    + '</div>';
+}
+
+/* =========================================================================
+   RENDER: STATS
+   ========================================================================= */
+function renderStats(){
+  const all = DB.tasks;
+  const open = all.filter(t => t.status !== 'done' && !t.someday);
+  const overdue = open.filter(isOverdue);
+  const dueToday = open.filter(isDueToday);
+  const doing = all.filter(t => t.status === 'doing');
+  const inbox = all.filter(t => t.status === 'inbox' && !t.someday);
+  const wa = weekAgo();
+  const doneWeek = all.filter(t => t.status === 'done' && t.completedAt && t.completedAt.slice(0,10) >= wa);
+
+  const wipOver = doing.length > DB.settings.wipLimit;
+  const cards = [
+    { n:open.length, l:'Open tasks', c:'', act:"clearFilters()" },
+    { n:inbox.length, l:'In inbox', c:inbox.length?'amber':'', act:"jump('kanban')" },
+    { n:overdue.length, l:'Overdue', c:overdue.length?'red':'', act:"jump('today')" },
+    { n:dueToday.length, l:'Due today', c:dueToday.length?'amber':'', act:"jump('today')" },
+    { n:doing.length+' / '+DB.settings.wipLimit, l:'In progress', c:wipOver?'red':'blue', act:"jump('kanban')", over:wipOver },
+    { n:doneWeek.length, l:'Done this week', c:'green', act:"jump('review')" }
+  ];
+  document.getElementById('stats').innerHTML = cards.map(c =>
+    '<div class="stat '+c.c+(c.over?' over':'')+'" onclick="'+c.act+'"><div class="n">'+c.n+'</div><div class="l">'+c.l+'</div></div>'
+  ).join('');
+}
+
+function jump(v){ view = v; render(); }
+
+/* =========================================================================
+   RENDER: TODAY
+   ========================================================================= */
+function renderToday(){
+  const t = todayStr();
+  const pool = visibleTasks().filter(x => x.status !== 'done');
+  const overdue = pool.filter(isOverdue).sort((a,b)=> a.due.localeCompare(b.due));
+  const today = pool.filter(x => x.due === t || x.scheduled === t);
+  const doing = pool.filter(x => x.status === 'doing' && !overdue.includes(x) && !today.includes(x));
+  const used = new Set([...overdue,...today,...doing].map(x=>x.id));
+  const next = pool.filter(x => x.status === 'next' && !used.has(x.id))
+    .sort((a,b)=> (b.flag-a.flag) || (a.priority-b.priority) || ((a.due||'9999').localeCompare(b.due||'9999')) || (a.order-b.order))
+    .slice(0,7);
+
+  const focus = [...overdue, ...today, ...doing];
+  const planned = focus.reduce((s,x)=> s + (x.estimate||0), 0);
+  const cap = DB.settings.dailyCapacity || 240;
+  const pct = Math.min(100, Math.round(planned/cap*100));
+
+  const sec = (title, arr, cls) => {
+    if (!arr.length) return '';
+    return '<div class="panel"><h3 class="'+(cls||'')+'">'+title+'<span class="n">'+arr.length+'</span></h3>'
+      + arr.map(rowHtml).join('') + '</div>';
+  };
+
+  let left = '';
+  left += sec('Overdue', overdue, 'alert');
+  left += sec('On the plate today', today);
+  left += sec('In progress', doing);
+  left += sec('Next up', next);
+  if (!focus.length && !next.length){
+    left = '<div class="panel"><h3>Today</h3><div class="empty-state">Nothing scheduled. Capture something above, or pull work forward from the Kanban board.</div></div>';
+  }
+
+  const inboxCount = DB.tasks.filter(x => x.status === 'inbox' && !x.someday).length;
+  const waiting = visibleTasks().filter(x => x.status === 'waiting');
+  const stale = visibleTasks().filter(x => x.status !== 'done' && !x.someday && x.updatedAt && x.updatedAt.slice(0,10) < addDays(todayStr(),-14));
+
+  let right = '';
+  right += '<div class="panel"><h3>Today’s load</h3>'
+    + '<div class="meter-wrap"><div class="meter'+(planned>cap?' over':'')+'"><i style="width:'+pct+'%"></i></div>'
+    + '<div class="meter-label"><span>'+fmtMins(planned)+' planned</span><span>'+fmtMins(cap)+' capacity</span></div></div>'
+    + (planned>cap ? '<div style="font-size:12px;color:var(--red);margin-top:9px">You have planned more than a full focus day. Move something to tomorrow.</div>'
+                   : '<div style="font-size:12px;color:var(--muted);margin-top:9px">'+fmtMins(Math.max(0,cap-planned))+' of focus time still unclaimed.</div>')
+    + '</div>';
+
+  right += '<div class="panel"><h3>Pressure points</h3>'
+    + '<div class="mini-row"><span>Unprocessed inbox</span><span class="v" style="color:'+(inboxCount?'var(--accent)':'var(--green)')+'">'+inboxCount+'</span></div>'
+    + '<div class="mini-row"><span>Waiting on others</span><span class="v">'+waiting.length+'</span></div>'
+    + '<div class="mini-row"><span>Untouched 14+ days</span><span class="v" style="color:'+(stale.length?'var(--accent)':'var(--muted)')+'">'+stale.length+'</span></div>'
+    + '<div class="mini-row"><span>Last weekly review</span><span class="v">'+(DB.settings.lastReview ? fmtDate(DB.settings.lastReview) : 'Never')+'</span></div>'
+    + '</div>';
+
+  if (waiting.length){
+    right += '<div class="panel"><h3>Waiting on<span class="n">'+waiting.length+'</span></h3>'
+      + waiting.slice(0,6).map(x => '<div class="mini-row" style="cursor:pointer" onclick="openTask(\''+x.id+'\')"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.title)+'</span><span class="pill wait">'+esc(x.waitingOn||'someone')+'</span></div>').join('')
+      + '</div>';
+  }
+
+  return '<div class="today-grid"><div>'+left+'</div><div>'+right+'</div></div>';
+}
+
+/* =========================================================================
+   RENDER: KANBAN
+   ========================================================================= */
+function renderKanban(){
+  const wa = weekAgo();
+  return '<div class="board" id="board">' + STATUSES.map(s => {
+    let items = visibleTasks().filter(t => t.status === s.id);
+    if (s.id === 'done') items = items.filter(t => !t.completedAt || t.completedAt.slice(0,10) >= wa);
+    items.sort((a,b) => s.id === 'done'
+      ? String(b.completedAt||'').localeCompare(String(a.completedAt||''))
+      : (b.flag-a.flag) || (a.priority-b.priority) || (a.order-b.order));
+
+    const isWip = s.id === 'doing';
+    const over = isWip && items.length > DB.settings.wipLimit;
+    return '<div class="col" data-status="'+s.id+'">'
+      + '<div class="col-head"><span class="dot" style="background:'+s.color+'"></span>'
+      +   '<span class="name">'+s.name+'</span><span class="count">'+items.length+'</span>'
+      +   (isWip ? '<span class="wip'+(over?' over':'')+'">limit '+DB.settings.wipLimit+'</span>' : '')
+      +   (s.id === 'done' ? '<span class="wip">last 7 days</span>' : '')
+      + '</div>'
+      + '<div class="col-body">'
+      + (items.length ? items.map(cardHtml).join('') : '<div class="col-empty">Drop tasks here</div>')
+      + '</div></div>';
+  }).join('') + '</div>';
+}
+
+/* =========================================================================
+   RENDER: LIST
+   ========================================================================= */
+function renderList(){
+  const tasks = visibleTasks().slice().sort((a,b) =>
+    (a.status==='done') - (b.status==='done')
+    || (b.flag-a.flag) || (a.priority-b.priority)
+    || ((a.due||'9999-12-31').localeCompare(b.due||'9999-12-31'))
+    || (a.order-b.order));
+
+  const keyFor = t => {
+    switch(groupBy){
+      case 'project': return t.projectId ? (projectById(t.projectId)||{name:'Deleted project'}).name : 'No project';
+      case 'area': { const a = areaOf(t); return a ? a.name : 'No area'; }
+      case 'priority': return 'P'+t.priority+' '+['','Critical','High','Normal','Low'][t.priority];
+      case 'status': return (STATUSES.find(s=>s.id===t.status)||{name:'?'}).name;
+      case 'context': return t.context || 'No context';
+      case 'due': {
+        if (!t.due) return 'No due date';
+        const td = todayStr();
+        if (t.due < td) return 'Overdue';
+        if (t.due === td) return 'Today';
+        if (t.due <= addDays(td,7)) return 'Next 7 days';
+        return 'Later';
+      }
+      default: return 'All tasks';
+    }
+  };
+
+  const groups = new Map();
+  tasks.forEach(t => {
+    const k = keyFor(t);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(t);
+  });
+
+  const ORDER = { 'Overdue':0, 'Today':1, 'Next 7 days':2, 'Later':3, 'No due date':4 };
+  const keys = [...groups.keys()].sort((a,b) => {
+    if (groupBy === 'due') return (ORDER[a]??9) - (ORDER[b]??9);
+    if (a.startsWith('No ')) return 1;
+    if (b.startsWith('No ')) return -1;
+    return a.localeCompare(b);
+  });
+
+  const bar = '<div class="toolbar" style="margin-bottom:14px">'
+    + '<span style="font-size:12px;color:var(--muted)">Group by</span>'
+    + '<select onchange="groupBy=this.value; render()" style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:12.5px">'
+    + [['project','Project'],['area','Area'],['priority','Priority'],['status','Status'],['due','Due date'],['context','Context'],['none','Nothing']]
+        .map(([v,l]) => '<option value="'+v+'"'+(groupBy===v?' selected':'')+'>'+l+'</option>').join('')
+    + '</select>'
+    + '<span style="font-size:12px;color:var(--dim);margin-left:auto">'+tasks.length+' task'+(tasks.length===1?'':'s')+' shown</span>'
+    + '</div>';
+
+  if (!tasks.length) return bar + '<div class="panel"><div class="empty-state">No tasks match these filters.</div></div>';
+
+  return bar + keys.map(k => {
+    const arr = groups.get(k);
+    const openN = arr.filter(t => t.status !== 'done').length;
+    const mins = arr.filter(t => t.status !== 'done').reduce((s,t)=> s+(t.estimate||0), 0);
+    return '<div class="group"><div class="group-head"><span class="g-name">'+esc(k)+'</span>'
+      + '<span class="g-count">'+openN+' open'+(mins?' · '+fmtMins(mins):'')+'</span></div>'
+      + arr.map(rowHtml).join('') + '</div>';
+  }).join('');
+}
+
+/* =========================================================================
+   RENDER: WEEKLY REVIEW
+   ========================================================================= */
+function renderReview(){
+  const wa = weekAgo();
+  const all = DB.tasks;
+  const doneWeek = all.filter(t => t.status==='done' && t.completedAt && t.completedAt.slice(0,10) >= wa);
+  const madeWeek = all.filter(t => t.createdAt && t.createdAt.slice(0,10) >= wa);
+  const inbox = all.filter(t => t.status==='inbox' && !t.someday);
+  const waiting = all.filter(t => t.status==='waiting');
+  const someday = all.filter(t => t.someday && t.status !== 'done');
+  const noNext = DB.projects.filter(p => !all.some(t => t.projectId===p.id && t.status!=='done' && !t.someday));
+  const stale = all.filter(t => t.status!=='done' && !t.someday && t.updatedAt && t.updatedAt.slice(0,10) < addDays(todayStr(),-14));
+  const noDate = all.filter(t => t.status==='next' && !t.due && !t.someday);
+  const oldest = all.filter(t => t.status!=='done' && !t.someday).sort((a,b)=> String(a.createdAt).localeCompare(String(b.createdAt)))[0];
+  const throughput = doneWeek.length - madeWeek.length;
+
+  const check = (title, desc, n, action) =>
+    '<div class="check"><div class="cbody"><div class="ctitle">'+title+(n!=null?' <span class="pill">'+n+'</span>':'')+'</div>'
+    + '<div class="cdesc">'+desc+'</div></div>'
+    + (action ? '<button class="btn ghost sm cgo" onclick="'+action+'">Open &rarr;</button>' : '')
+    + '</div>';
+
+  let h = '<div class="review-grid">';
+
+  h += '<div class="panel"><h3>The review loop</h3>'
+    + check('Empty the inbox', 'Every captured item needs a decision: do it, defer it, delegate it or drop it.', inbox.length, "review_go('inbox')")
+    + check('Chase what you are waiting on', 'Anything sitting more than a week needs a nudge.', waiting.length, "review_go('waiting')")
+    + check('Projects with no next action', 'A project without a next action is a project that has quietly stalled.', noNext.length, "jump('list'); groupBy='project'; render()")
+    + check('Next actions with no date', 'Not everything needs a deadline, but drifting work usually does.', noDate.length, "review_go('next')")
+    + check('Stale for 14+ days', 'Untouched for two weeks. Recommit, reschedule or delete.', stale.length, "jump('list'); groupBy='due'; render()")
+    + check('Revisit someday / maybe', 'Pull one thing forward. Delete two.', someday.length, "review_someday()")
+    + '<div style="margin-top:14px;display:flex;gap:8px;align-items:center">'
+    + '<button class="btn primary sm" onclick="markReviewed()">Mark review complete</button>'
+    + '<span style="font-size:12px;color:var(--muted)">Last done: '+(DB.settings.lastReview ? fmtDate(DB.settings.lastReview) : 'never')+'</span>'
+    + '</div></div>';
+
+  h += '<div>';
+  h += '<div class="panel"><h3>Last 7 days</h3>'
+    + '<div class="mini-row"><span>Completed</span><span class="v" style="color:var(--green)">'+doneWeek.length+'</span></div>'
+    + '<div class="mini-row"><span>Captured</span><span class="v">'+madeWeek.length+'</span></div>'
+    + '<div class="mini-row"><span>Net throughput</span><span class="v" style="color:'+(throughput>=0?'var(--green)':'var(--red)')+'">'+(throughput>=0?'+':'')+throughput+'</span></div>'
+    + '<div class="mini-row"><span>Focus time shipped</span><span class="v">'+(fmtMins(doneWeek.reduce((s,t)=>s+(t.estimate||0),0)) || '0m')+'</span></div>'
+    + '<div style="font-size:12px;color:var(--muted);margin-top:11px">'
+    + (throughput >= 0 ? 'You closed more than you opened. The list is shrinking.' : 'You are capturing faster than you are closing. Either cut scope or protect more focus time.')
+    + '</div></div>';
+
+  const byArea = DB.areas.map(a => {
+    const ts = all.filter(t => { const ar = areaOf(t); return ar && ar.id === a.id && t.status !== 'done' && !t.someday; });
+    const dn = doneWeek.filter(t => { const ar = areaOf(t); return ar && ar.id === a.id; });
+    return { a, open: ts.length, done: dn.length };
+  }).filter(x => x.open || x.done).sort((x,y) => y.open - x.open);
+
+  h += '<div class="panel"><h3>Where the work sits</h3>'
+    + (byArea.length ? byArea.map(x =>
+        '<div class="mini-row" style="cursor:pointer" onclick="filters.area=\''+x.a.id+'\'; document.getElementById(\'fArea\').value=\''+x.a.id+'\'; jump(\'list\')">'
+        + '<span style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:'+x.a.color+'"></span>'+esc(x.a.name)+'</span>'
+        + '<span class="v">'+x.open+' open <span style="color:var(--green);font-weight:400">+'+x.done+' done</span></span></div>').join('')
+      : '<div class="empty-state">No active work assigned to areas yet.</div>')
+    + '</div>';
+
+  if (oldest){
+    h += '<div class="panel"><h3>Oldest open item</h3>'
+      + '<div style="font-size:13.5px;margin-bottom:6px">'+esc(oldest.title)+'</div>'
+      + '<div style="font-size:12px;color:var(--muted)">Sitting since '+fmtDate(oldest.createdAt.slice(0,10))+'. If it has survived this long unfinished, it is probably not a real commitment.</div>'
+      + '<div style="margin-top:10px"><button class="btn sm" onclick="openTask(\''+oldest.id+'\')">Deal with it</button></div>'
+      + '</div>';
+  }
+  h += '</div></div>';
+  return h;
+}
+
+function review_go(status){
+  clearFilters();
+  jump('kanban');
+  toast('Work the "' + (STATUSES.find(s=>s.id===status)||{}).name + '" column');
+}
+function review_someday(){
+  clearFilters();
+  filters.someday = true;
+  document.getElementById('fSomeday').checked = true;
+  jump('list');
+}
+function markReviewed(){
+  DB.settings.lastReview = todayStr();
+  save(); render(); toast('Weekly review logged. Clean slate.');
+}
+
+/* =========================================================================
+   MASTER RENDER
+   ========================================================================= */
+function render(){
+  document.getElementById('todayLabel').textContent =
+    new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+
+  [...document.querySelectorAll('#tabs button')].forEach(b => b.classList.toggle('active', b.dataset.v === view));
+
+  // filter dropdowns
+  const fa = document.getElementById('fArea');
+  fa.innerHTML = '<option value="">All areas</option>' + DB.areas.map(a => '<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
+  fa.value = filters.area;
+  const fp = document.getElementById('fProject');
+  fp.innerHTML = '<option value="">All projects</option>' + DB.projects.map(p => '<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
+  fp.value = filters.project;
+  const fc = document.getElementById('fContext');
+  fc.innerHTML = '<option value="">Any context</option>' + allContexts().map(c => '<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
+  fc.value = filters.context;
+
+  document.getElementById('sampleBanner').innerHTML = DB.sample
+    ? '<div class="banner"><span>These are sample tasks so you can see how the board works.</span><span class="spacer"></span>'
+      + '<button class="btn sm" onclick="dismissSample()">Keep them</button>'
+      + '<button class="btn sm primary" onclick="clearSample()">Start empty</button></div>'
+    : '';
+
+  renderStats();
+
+  const v = document.getElementById('view');
+  if (view === 'today') v.innerHTML = renderToday();
+  else if (view === 'kanban'){ v.innerHTML = renderKanban(); wireDnd(); }
+  else if (view === 'list') v.innerHTML = renderList();
+  else v.innerHTML = renderReview();
+}
+
+/* =========================================================================
+   DRAG AND DROP
+   ========================================================================= */
+let dragId = null;
+function wireDnd(){
+  document.querySelectorAll('#board .card').forEach(card => {
+    card.addEventListener('dragstart', e => {
+      dragId = card.dataset.id;
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', dragId); } catch(_){}
+    });
+    card.addEventListener('dragend', () => { card.classList.remove('dragging'); dragId = null; });
+  });
+  document.querySelectorAll('#board .col').forEach(col => {
+    col.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; col.classList.add('dragover'); });
+    col.addEventListener('dragleave', e => { if (!col.contains(e.relatedTarget)) col.classList.remove('dragover'); });
+    col.addEventListener('drop', e => {
+      e.preventDefault();
+      col.classList.remove('dragover');
+      const id = dragId || e.dataTransfer.getData('text/plain');
+      if (!id) return;
+      const over = e.target.closest('.card');
+      moveTask(id, col.dataset.status, over && over.dataset.id !== id ? over.dataset.id : null);
+    });
+  });
+}
+
+/* =========================================================================
+   EVENTS
+   ========================================================================= */
+document.getElementById('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if (b) jump(b.dataset.v);
+});
+const capInput = document.getElementById('captureInput');
+capInput.addEventListener('input', renderParseHint);
+capInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commitCapture(); } });
+
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  const anyModal = ['taskOverlay','projOverlay','syncOverlay'].some(id => document.getElementById(id).classList.contains('open'));
+  if (e.key === 'Escape'){
+    if (document.getElementById('taskOverlay').classList.contains('open')) return closeTask();
+    if (document.getElementById('projOverlay').classList.contains('open')) return closeProjects();
+    if (document.getElementById('syncOverlay').classList.contains('open')) return closeSync();
+    if (typing) document.activeElement.blur();
+    return;
+  }
+  if (anyModal && !(e.metaKey || e.ctrlKey)) { if (!typing) return; }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && document.getElementById('taskOverlay').classList.contains('open')){
+    e.preventDefault(); return saveTask();
+  }
+  if (typing) return;
+  if (e.key === '/' || e.key === 'n'){ e.preventDefault(); capInput.focus(); return; }
+  if (e.key === 'd'){ e.preventDefault(); openTask(); return; }
+  const map = { '1':'today', '2':'kanban', '3':'list', '4':'review' };
+  if (map[e.key]) jump(map[e.key]);
+});
+
+render();
+renderParseHint();
+
+/* Sync on open, and again whenever the tab comes back to the foreground so a
+   second computer picks up changes without a manual refresh. */
+setSyncStatus(SYNC.token ? 'warn' : 'off', SYNC.token ? 'Checking' : 'Local only');
+if (SYNC.token) syncNow(false);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && SYNC.token && Date.now() - lastSyncAttempt > 30000) syncNow(false);
+});
+/* Closing the tab inside the 4 second push window is safe: the change is already
+   in localStorage, and the next load sees local newer than lastSyncedAt and pushes. */
+</script>
+</body>
+</html>
