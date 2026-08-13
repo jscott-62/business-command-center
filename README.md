@@ -2,12 +2,14 @@
 
 A single-file business dashboard. Phase 1 is the task system: capture, Kanban, list, and a weekly review loop.
 
+- **Live:** https://jscott-62.github.io/business-command-center/
+- **App repo:** `jscott-62/business-command-center` (public, Pages serves `main` / `docs`)
+- **Data repo:** `jscott-62/bcc-data` (**private**, holds `tasks.json`)
 - **Local file:** `docs/index.html`
 - **Local preview:** http://localhost:8410 (launch config `business-command-center` in the vault's `.claude/launch.json`)
-- **Storage:** browser localStorage under the key `bcc-data-v1`, plus JSON export/import
-- **Dependencies:** none. No build step, no framework, no network calls.
+- **Dependencies:** none. No build step, no framework.
 
-Same architecture as the FL3 and Health dashboards: one HTML file, dark slate theme, GitHub Pages ready from `docs/`.
+Same architecture as the FL3 and Health dashboards: one HTML file, dark slate theme, Pages from `docs/`.
 
 ---
 
@@ -110,14 +112,36 @@ Set **Repeat** on any task (daily, weekdays, weekly, every 2 weeks, monthly, qua
 
 ---
 
-## Data
+## Data and cross-device sync
 
-Everything lives in localStorage in the browser you use it in. **Export** writes a timestamped JSON backup, **Import** restores one. There is no server and nothing leaves the machine.
+The app is public so GitHub Pages can serve it. **The task data is not.** It lives in a separate private repo, `jscott-62/bcc-data`, and is read and written straight from the browser with the GitHub Contents API.
 
-Cross-device sync is not wired up yet. The two ways to add it, both matching your existing dashboards:
+```
+business-command-center   PUBLIC    docs/index.html      the app
+bcc-data                  PRIVATE   tasks.json           your actual tasks
+```
 
-1. **GitHub API sync**, like the FL3 and Health dashboards. Personal access token in localStorage, data committed to a JSON file in this repo. Same pattern already proven twice.
-2. **Supabase**, if you eventually want the Command Center to share a backend with Atlas.
+Your token is stored in this browser's localStorage under `bcc-sync-v1` and is never committed. Tasks themselves also stay cached in localStorage under `bcc-data-v1`, so the app works fully offline and syncs when it can.
+
+### Setting up a computer
+
+1. Open https://jscott-62.github.io/business-command-center/
+2. Click the sync chip in the top right (it reads **Local only**)
+3. Follow the four steps in the dialog to make a fine-grained token scoped to `bcc-data` with **Contents: Read and write**
+4. Paste it, hit Connect
+
+Repeat on each computer. Same token or a separate one, either works.
+
+### How it reconciles
+
+- Changes push automatically about 4 seconds after you stop editing
+- The app pulls on load, and again whenever you refocus the tab after 30+ seconds away
+- If only one side changed, that side wins silently
+- **If both sides changed since the last sync, it stops and asks.** You pick which one survives, with an Export backup button right there. It will not silently overwrite a day of work.
+
+The chip colors: grey Local only, blue syncing, amber unsynced changes pending, green Synced, red conflict or error. Click it any time for status, or for **Force pull** and **Force push** if you need to settle things by hand.
+
+**Export** still writes a timestamped JSON backup and **Import** restores one. Worth doing before anything risky.
 
 ---
 
@@ -132,12 +156,12 @@ Phase 1 (this build) is tasks. The tab bar is built to extend. Natural additions
 
 ---
 
-## Deploying
+## Deploying changes
 
-Not deployed yet. To publish it the same way as the other dashboards:
+Edit `docs/index.html`, then:
 
 ```bash
-cd /Users/macmini/business-command-center && git init && git add -A && git commit -m "Business Command Center: task system"
+cd /Users/macmini/business-command-center && git add -A && git commit -m "your message" && git push
 ```
 
-Then create the repo on GitHub and enable Pages from `main` / `docs`.
+Pages rebuilds in under a minute. Hard refresh the live URL to pick it up.
